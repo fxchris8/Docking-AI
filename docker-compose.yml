@@ -1,0 +1,57 @@
+version: "3.8"
+
+volumes:
+  docking_uploads:
+  docking_pricelists:
+
+services:
+  docking_ai:
+    container_name: docking_ai_prod
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+        NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/docking}
+
+    env_file: .env
+    restart: always
+
+    environment:
+      NODE_ENV: production
+      NEXT_PUBLIC_SUPABASE_URL: ${NEXT_PUBLIC_SUPABASE_URL}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${NEXT_PUBLIC_SUPABASE_ANON_KEY}
+      SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE _KEY}
+      NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-/docking}
+      JWT_SECRET: ${JWT_SECRET}
+      DATABASE_URL: ${DATABASE_URL}
+      OPENROUTER_API_KEY: ${OPENROUTER_API_KEY}
+
+    volumes:
+      - docking_uploads:/app/uploads
+      - docking_pricelists:/app/pricelists
+
+    expose:
+      - "3000"
+
+    networks:
+      - traefik-net
+
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-net"
+      - "traefik.http.routers.docking-ai.rule=Host(`pe.spil.co.id`) && (PathPrefix(`/docking/`) || Path(`/docking`))"
+      - "traefik.http.routers.docking-ai.entrypoints=websecure"
+      - "traefik.http.routers.docking-ai.tls=true"
+      - "traefik.http.routers.docking-ai.priority=10"
+      - "traefik.http.services.docking-ai.loadbalancer.server.port=3000"
+
+    extra_hosts:
+      - "pe.spil.co.id:host-gateway"
+      - "px.spil.co.id:host-gateway"
+
+networks:
+  traefik-net:
+    name: traefik-net
+    external: true
